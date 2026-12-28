@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="INVEST AI 개인 투자 관리 앱">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>INVEST AI</title>
+<style>
+:root{--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--text:#edf3ff;--muted:#91a2bd;--line:#26364e;--blue:#72a7ff;--green:#40d6a0;--red:#ff7c88;--amber:#f2c66d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;padding-bottom:88px}
+header{padding:22px 18px 14px;background:linear-gradient(140deg,#172b49,#101827)}.top{display:flex;justify-content:space-between;align-items:center}.brand{font-size:21px;font-weight:800;letter-spacing:.4px}.sub{color:var(--muted);font-size:12px;margin-top:4px}.pill{font-size:11px;border:1px solid #52647d;border-radius:20px;padding:5px 9px;color:#c6d6ef}
+main{padding:16px;max-width:760px;margin:auto}.section{margin:18px 0}.section h2{font-size:16px;margin:0 0 11px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px}.label{color:var(--muted);font-size:12px}.value{font-size:23px;font-weight:750;margin-top:6px}.small{font-size:12px;color:var(--muted);margin-top:5px}.positive{color:var(--green)}.negative{color:var(--red)}.warning{color:var(--amber)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:11px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}.row + .row{margin-top:11px}
+button{border:0;border-radius:11px;background:var(--blue);color:#071326;font-weight:750;padding:12px 14px;font-size:14px;cursor:pointer}button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}button.danger{background:#482530;color:#ffdce0}
+input,select,textarea{width:100%;border:1px solid var(--line);background:#0e1828;color:var(--text);border-radius:10px;padding:12px;font-size:14px;margin:5px 0 10px}
+label{font-size:12px;color:var(--muted)}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#101a2a;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom));z-index:5}
+nav button{background:transparent;color:var(--muted);padding:8px 10px;font-size:11px;font-weight:600}nav button.active{color:var(--blue);background:#1a2b45}
+.view{display:none}.view.active{display:block}
+.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.symbol{font-weight:800}.muted{color:var(--muted);font-size:12px}
+.notice{border:1px solid #6d592d;background:#2c2619;color:#f5d995;border-radius:12px;padding:11px;font-size:12px;line-height:1.55}
+.empty{padding:20px;text-align:center;color:var(--muted);font-size:13px}
+pre{white-space:pre-wrap;word-break:break-word;background:#0e1828;padding:12px;border-radius:10px;color:#d7e5fb;font-size:12px}
+@media(min-width:600px){main{padding:22px}.value{font-size:26px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div><div class="brand">INVEST AI</div><div class="sub">개인 투자 관리 · 미국 주식</div></div><span class="pill" id="connectionBadge">API 미연결</span></div></header>
+<main>
+<section id="dashboard" class="view active">
+ <div class="notice">실제 시세가 연결되기 전에는 시세·시장 지표를 임의로 표시하지 않습니다. 보유 종목과 매입 정보는 이 기기에 저장됩니다.</div>
+ <div class="section"><h2>자산 현황</h2><div class="grid">
+  <div class="card"><div class="label">총 투자 원금</div><div class="value" id="totalCost">₩0</div></div>
+  <div class="card"><div class="label">보유 종목 수</div><div class="value" id="holdingCount">0</div></div>
+  <div class="card"><div class="label">평가 금액</div><div class="value" id="totalValue">시세 미연결</div></div>
+  <div class="card"><div class="label">평가 손익</div><div class="value" id="totalPnl">시세 미연결</div></div>
+ </div></div>
+ <div class="section"><div class="row"><h2>보유 종목</h2><button onclick="showView('portfolio')">관리하기</button></div><div class="panel" id="dashHoldings"><div class="empty">등록된 종목이 없습니다.</div></div></div>
+ <div class="section"><h2>시장 데이터</h2><div class="panel"><div class="row"><span>S&P 500</span><strong id="sp500">연결 대기</strong></div><div class="row"><span>NASDAQ</span><strong id="nasdaq">연결 대기</strong></div><div class="row"><span>USD/KRW</span><strong id="fx">연결 대기</strong></div><div class="small" id="marketUpdated">API 연결 후 최신 데이터 표시</div></div></div>
+</section>
+<section id="market" class="view">
+ <div class="section"><h2>시장 분석</h2><div class="notice">시장 지표는 연결된 데이터 제공업체가 반환하는 값만 표시합니다. 무료 API는 지연 시세일 수 있습니다.</div></div>
+ <div class="panel"><div class="row"><strong>시장 지표 새로고침</strong><button onclick="loadMarket()">새로고침</button></div><div class="item row"><span>S&P 500</span><b id="m-sp500">-</b></div><div class="item row"><span>NASDAQ</span><b id="m-nasdaq">-</b></div><div class="item row"><span>USD/KRW</span><b id="m-fx">-</b></div><div class="small" id="marketStatus">API 주소를 설정해야 합니다.</div></div>
+</section>
+<section id="analysis" class="view">
+ <div class="section"><h2>종목 분석</h2><div class="panel">
+ <label>미국 주식 티커</label><input id="analysisSymbol" placeholder="예: NVDA, MSFT, PLTR" autocapitalize="characters">
+ <button style="width:100%" onclick="analyzeStock()">AI 분석 요청</button>
+ <div class="small">분석 결과는 참고 자료이며 매수·매도 지시가 아닙니다.</div></div>
+ <div class="panel" id="analysisResult"><div class="empty">티커를 입력하고 분석을 요청하세요.</div></div></div>
+</section>
+<section id="portfolio" class="view">
+ <div class="section"><h2>포트폴리오 관리</h2><div class="panel">
+ <label>티커</label><input id="ticker" placeholder="예: VOO" autocapitalize="characters">
+ <div class="formgrid"><div><label>보유 수량</label><input id="shares" type="number" min="0" step="any" placeholder="예: 10"></div><div><label>평균 매입가 (USD)</label><input id="avgPrice" type="number" min="0" step="any" placeholder="예: 500"></div></div>
+ <button style="width:100%" onclick="addHolding()">종목 추가</button></div>
+ <div class="panel"><div class="row"><strong>내 보유 종목</strong><button class="secondary" onclick="refreshQuotes()">시세 갱신</button></div><div id="holdingList"><div class="empty">등록된 종목이 없습니다.</div></div></div>
+ <div class="panel"><label>투자 가능 현금 (원화)</label><input id="cash" type="number" min="0" step="10000" placeholder="예: 4500000"><button class="secondary" onclick="saveCash()">현금 저장</button></div>
+ </div>
+</section>
+<section id="settings" class="view">
+ <div class="section"><h2>연결 설정</h2><div class="panel">
+ <label>백엔드 API 기본 주소 (HTTPS 권장)</label><input id="apiBase" placeholder="https://your-api.example.com">
+ <button style="width:100%" onclick="saveApi()">API 주소 저장 및 테스트</button>
+ <div class="small" id="apiStatus">API 주소가 저장되지 않았습니다.</div></div>
+ <div class="notice">API 키(Finnhub / OpenAI)는 이 화면이나 앱 코드에 입력하지 마세요. 서버의 환경변수로만 보관해야 합니다. 브라우저에 API 키를 넣으면 다른 사람이 쉽게 가져갈 수 있습니다.</div>
+ <div class="section"><h2>데이터 및 주의사항</h2><div class="panel muted">보유 종목, 평균 매입가, 현금은 현재 기기의 브라우저 저장소에 저장됩니다. 브라우저 데이터 삭제 또는 기기 변경 시 사라질 수 있습니다. 이 앱은 증권사 계좌와 연결되어 있지 않으며 주문을 실행하지 않습니다.</div><button class="danger" onclick="resetData()">기기 내 저장 데이터 초기화</button></div>
+ <div class="section"><h2>서버 API 규격</h2><pre>GET  /health
+GET  /market/overview
+GET  /quote/{symbol}
+POST /analyze/{symbol}</pre><div class="small">서버가 위 규격으로 응답하도록 배포되어야 실시간 시세와 AI 분석이 작동합니다.</div></div>
+</section>
+</main>
+<nav>
+ <button class="active" data-view="dashboard" onclick="showView('dashboard')">홈</button>
+ <button data-view="market" onclick="showView('market')">시장</button>
+ <button data-view="analysis" onclick="showView('analysis')">AI 분석</button>
+ <button data-view="portfolio" onclick="showView('portfolio')">자산</button>
+ <button data-view="settings" onclick="showView('settings')">설정</button>
+</nav>
+<script>
+const $=id=>document.getElementById(id);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+let holdings=get('invest_holdings',[]), cash=get('invest_cash',0), apiBase=get('invest_api','').replace(/\/+$/,'');
+function won(n){return new Intl.NumberFormat('ko-KR',{style:'currency',currency:'KRW',maximumFractionDigits:0}).format(n)}
+function num(n){return new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(n)}
+function save(){localStorage.setItem('invest_holdings',JSON.stringify(holdings));localStorage.setItem('invest_cash',JSON.stringify(cash))}
+function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));$(v).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v))}
+function render(){
+ $('holdingCount').textContent=holdings.length;$('totalCost').textContent=won(holdings.reduce((s,h)=>s+h.shares*h.avgPrice*h.fxAtBuy,0));
+ $('totalValue').textContent='시세 미연결';$('totalPnl').textContent='시세 미연결';
+ const rows=holdings.map((h,i)=>`<div class="item row"><div><div class="symbol">${esc(h.symbol)}</div><div class="muted">${num(h.shares)}주 · 평균 $${num(h.avgPrice)}</div></div><div class="muted">${h.price?('$'+num(h.price)):'시세 미연결'}</div></div>`).join('')||'<div class="empty">등록된 종목이 없습니다.</div>';
+ $('dashHoldings').innerHTML=rows;$('holdingList').innerHTML=holdings.map((h,i)=>`<div class="item"><div class="row"><div><b>${esc(h.symbol)}</b><div class="muted">${num(h.shares)}주 · 평균 매입가 $${num(h.avgPrice)}</div></div><button class="danger" onclick="removeHolding(${i})">삭제</button></div><div class="muted">${h.price?'최근 시세: $'+num(h.price):'최근 시세: 미연결'}</div></div>`).join('')||'<div class="empty">등록된 종목이 없습니다.</div>';
+ $('cash').value=cash||''; $('apiBase').value=apiBase;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function addHolding(){let symbol=$('ticker').value.trim().toUpperCase(),shares=Number($('shares').value),avgPrice=Number($('avgPrice').value);if(!/^[A-Z.]{1,10}$/.test(symbol)||shares<=0||avgPrice<=0){alert('티커, 보유 수량, 평균 매입가를 올바르게 입력하세요.');return}if(holdings.some(h=>h.symbol===symbol)){alert('이미 등록된 티커입니다. 기존 종목을 삭제한 뒤 다시 등록하세요.');return}holdings.push({symbol,shares,avgPrice,fxAtBuy:1,price:null});save();$('ticker').value=$('shares').value=$('avgPrice').value='';render()}
+function removeHolding(i){holdings.splice(i,1);save();render()}
+function saveCash(){cash=Math.max(0,Number($('cash').value)||0);save();alert('현금 정보 저장 완료');}
+function saveApi(){apiBase=$('apiBase').value.trim().replace(/\/+$/,'');localStorage.setItem('invest_api',JSON.stringify(apiBase));testApi()}
+async function api(path,opts={}){if(!apiBase)throw Error('설정에서 백엔드 API 주소를 먼저 입력하세요.');let r=await fetch(apiBase+path,{...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})}});if(!r.ok)throw Error('서버 오류: HTTP '+r.status);return r.json()}
+async function testApi(){try{let d=await api('/health');$('apiStatus').textContent='연결 성공: '+JSON.stringify(d);$('connectionBadge').textContent='API 연결됨';$('connectionBadge').style.color='var(--green)'}catch(e){$('apiStatus').textContent='연결 실패: '+e.message;$('connectionBadge').textContent='API 미연결'}}
+async function loadMarket(){try{let d=await api('/market/overview');const m=d.market||d;const sp=m.sp500??m.SPX??'-',na=m.nasdaq??m.NASDAQ??'-',fx=m.usdkrw??m.USD_KRW??'-';['sp500','m-sp500'].forEach(id=>$(id).textContent=typeof sp==='number'?num(sp):sp);['nasdaq','m-nasdaq'].forEach(id=>$(id).textContent=typeof na==='number'?num(na):na);['fx','m-fx'].forEach(id=>$(id).textContent=typeof fx==='number'?num(fx):fx);$('marketUpdated').textContent='마지막 조회: '+new Date().toLocaleString('ko-KR');$('marketStatus').textContent='데이터 수신 완료'}catch(e){$('marketStatus').textContent=e.message;alert(e.message)}}
+async function refreshQuotes(){if(!holdings.length)return;try{for(const h of holdings){let d=await api('/quote/'+encodeURIComponent(h.symbol));h.price=d.price??d.c??d.quote?.price??null}save();render();alert('시세 갱신 완료')}catch(e){alert('시세 갱신 실패: '+e.message)}}
+async function analyzeStock(){let s=$('analysisSymbol').value.trim().toUpperCase();if(!/^[A-Z.]{1,10}$/.test(s)){alert('올바른 티커를 입력하세요.');return} $('analysisResult').innerHTML='<div class="empty">분석 요청 중...</div>';try{let d=await api('/analyze/'+encodeURIComponent(s),{method:'POST',body:JSON.stringify({symbol:s})});let content=d.analysis??d.result??d; $('analysisResult').innerHTML='<b>'+esc(s)+' 분석 결과</b><pre>'+esc(typeof content==='string'?content:JSON.stringify(content,null,2))+'</pre>'}catch(e){$('analysisResult').innerHTML='<div class="notice">분석 실패: '+esc(e.message)+'</div>'}}
+function resetData(){if(confirm('이 기기에 저장된 보유 종목과 현금, API 주소를 모두 삭제할까요?')){['invest_holdings','invest_cash','invest_api'].forEach(k=>localStorage.removeItem(k));holdings=[];cash=0;apiBase='';render();testApi()}}
+render();if(apiBase)testApi();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
