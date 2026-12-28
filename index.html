@@ -22,17 +22,17 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#101a2a;border-top:1px sol
 nav button{background:transparent;color:var(--muted);padding:8px 10px;font-size:11px;font-weight:600}nav button.active{color:var(--blue);background:#1a2b45}
 .view{display:none}.view.active{display:block}
 .item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.symbol{font-weight:800}.muted{color:var(--muted);font-size:12px}
-.notice{border:1px solid #6d592d;background:#2c2619;color:#f5d995;border-radius:12px;padding:11px;font-size:12px;line-height:1.55}
+.chartbox{background:#0e1828;border:1px solid var(--line);border-radius:12px;padding:10px;overflow:hidden}.chartlegend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--muted);margin:8px 0}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}.metric{background:#0e1828;border:1px solid var(--line);border-radius:12px;padding:11px}.metric b{display:block;font-size:17px;margin-top:4px}.explain{font-size:13px;line-height:1.65;color:#d8e4f6}.notice{border:1px solid #6d592d;background:#2c2619;color:#f5d995;border-radius:12px;padding:11px;font-size:12px;line-height:1.55}
 .empty{padding:20px;text-align:center;color:var(--muted);font-size:13px}
 pre{white-space:pre-wrap;word-break:break-word;background:#0e1828;padding:12px;border-radius:10px;color:#d7e5fb;font-size:12px}
 @media(min-width:600px){main{padding:22px}.value{font-size:26px}}
 </style>
 </head>
 <body>
-<header><div class="top"><div><div class="brand">INVEST AI</div><div class="sub">개인 투자 관리 · 미국 주식</div></div><span class="pill" id="connectionBadge">API 미연결</span></div></header>
+<header><div class="top"><div><div class="brand">INVEST AI</div><div class="sub">개인 투자 관리 · 미국 주식</div></div><span class="pill" id="connectionBadge">무료 모드</span></div></header>
 <main>
 <section id="dashboard" class="view active">
- <div class="notice">실제 시세가 연결되기 전에는 시세·시장 지표를 임의로 표시하지 않습니다. 보유 종목과 매입 정보는 이 기기에 저장됩니다.</div>
+ <div class="notice">월 비용 0원 모드입니다. 시세와 차트는 TradingView 공개 위젯으로 표시하며, 거래소에 따라 지연될 수 있습니다. 보유 종목 정보는 이 기기에 저장됩니다.</div>
  <div class="section"><h2>자산 현황</h2><div class="grid">
   <div class="card"><div class="label">총 투자 원금</div><div class="value" id="totalCost">₩0</div></div>
   <div class="card"><div class="label">보유 종목 수</div><div class="value" id="holdingCount">0</div></div>
@@ -40,75 +40,88 @@ pre{white-space:pre-wrap;word-break:break-word;background:#0e1828;padding:12px;b
   <div class="card"><div class="label">평가 손익</div><div class="value" id="totalPnl">시세 미연결</div></div>
  </div></div>
  <div class="section"><div class="row"><h2>보유 종목</h2><button onclick="showView('portfolio')">관리하기</button></div><div class="panel" id="dashHoldings"><div class="empty">등록된 종목이 없습니다.</div></div></div>
- <div class="section"><h2>시장 데이터</h2><div class="panel"><div class="row"><span>S&P 500</span><strong id="sp500">연결 대기</strong></div><div class="row"><span>NASDAQ</span><strong id="nasdaq">연결 대기</strong></div><div class="row"><span>USD/KRW</span><strong id="fx">연결 대기</strong></div><div class="small" id="marketUpdated">API 연결 후 최신 데이터 표시</div></div></div>
+ <div class="section"><h2>시장 데이터</h2><div class="panel"><div id="marketWidget" class="chartbox"></div><div class="small">TradingView 공개 위젯 · 시세 지연 여부는 거래소 및 제공 조건에 따릅니다.</div></div></div>
 </section>
 <section id="market" class="view">
- <div class="section"><h2>시장 분석</h2><div class="notice">시장 지표는 연결된 데이터 제공업체가 반환하는 값만 표시합니다. 무료 API는 지연 시세일 수 있습니다.</div></div>
- <div class="panel"><div class="row"><strong>시장 지표 새로고침</strong><button onclick="loadMarket()">새로고침</button></div><div class="item row"><span>S&P 500</span><b id="m-sp500">-</b></div><div class="item row"><span>NASDAQ</span><b id="m-nasdaq">-</b></div><div class="item row"><span>USD/KRW</span><b id="m-fx">-</b></div><div class="small" id="marketStatus">API 주소를 설정해야 합니다.</div></div>
+ <div class="section"><h2>시장 분석</h2><div class="notice">외부 유료 API 없이 TradingView 공개 시세 위젯을 사용합니다. 실시간 여부와 지연 시간은 거래소별 정책에 따릅니다.</div></div>
+ <div class="panel"><strong>주요 시장 지표</strong><div id="marketWidgetFull" class="chartbox" style="margin-top:10px"></div></div>
 </section>
 <section id="analysis" class="view">
  <div class="section"><h2>종목 분석</h2><div class="panel">
  <label>미국 주식 티커</label><input id="analysisSymbol" placeholder="예: NVDA, MSFT, PLTR" autocapitalize="characters">
- <button style="width:100%" onclick="analyzeStock()">AI 분석 요청</button>
- <div class="small">분석 결과는 참고 자료이며 매수·매도 지시가 아닙니다.</div></div>
+ <button style="width:100%" onclick="analyzeStock()">ChatGPT 분석 질문 만들기</button>
+ <div class="small">앱에서 질문을 복사해 ChatGPT에 전달합니다. 자동 AI 호출이나 API 과금은 없습니다.</div></div>
  <div class="panel" id="analysisResult"><div class="empty">티커를 입력하고 분석을 요청하세요.</div></div></div>
+</section>
+<section id="reasons" class="view">
+ <div class="section"><h2>등락 이유 분석</h2><div class="notice">종목별 분석 질문을 만들어 ChatGPT에 전달합니다. 최신 뉴스 확인은 ChatGPT에서 웹 검색이 가능한 경우 수행합니다. 앱이 확인하지 않은 원인을 사실처럼 표시하지 않습니다.</div></div>
+ <div class="panel"><div class="row"><strong>내 보유 종목</strong><button class="secondary" onclick="loadHoldingReasons()">전체 분석</button></div><div id="reasonHoldings"><div class="empty">보유 종목을 등록하면 여기에 표시됩니다.</div></div></div>
+ <div class="panel"><strong>궁금한 종목 직접 분석</strong><label>티커 또는 회사명</label><input id="reasonSymbol" placeholder="예: NVDA 또는 NVIDIA" autocapitalize="characters"><label>궁금한 내용</label><select id="reasonPeriod"><option value="today">오늘 등락 이유</option><option value="week">최근 1주일 흐름</option><option value="month">최근 1개월 흐름</option><option value="outlook">앞으로의 주요 변수</option></select><textarea id="reasonQuestion" rows="2" placeholder="예: 시장 전체 하락 때문인지 회사 자체 문제인지 알려줘"></textarea><button style="width:100%" onclick="explainMove()">분석 질문 복사하기</button><div id="reasonResult" class="explain" style="margin-top:12px"></div></div>
+ <div class="panel"><strong>초보자용 주가 차트</strong><label>차트 티커</label><input id="chartSymbol" placeholder="예: NVDA" autocapitalize="characters"><label>기간</label><select id="chartRange"><option value="1mo">1개월</option><option value="3mo">3개월</option><option value="6mo" selected>6개월</option><option value="1y">1년</option></select><button style="width:100%" onclick="loadChart()">차트 불러오기</button><div id="chartSummary" class="small">데이터 API 연결 후 차트를 표시합니다.</div><div class="chartbox" id="priceChart"><div class="empty">티커를 입력하고 차트를 불러오세요.</div></div><div class="chartlegend"><span><i class="dot" style="background:#72a7ff"></i>주가</span><span><i class="dot" style="background:#f2c66d"></i>20일선</span><span><i class="dot" style="background:#40d6a0"></i>50일선</span><span><i class="dot" style="background:#c39bff"></i>200일선</span></div><div class="grid" id="indicatorCards"><div class="metric"><span class="label">RSI (14)</span><b>대기</b><span class="small">과열·침체 정도</span></div><div class="metric"><span class="label">MACD</span><b>대기</b><span class="small">추세 변화</span></div><div class="metric"><span class="label">이동평균선</span><b>대기</b><span class="small">주가의 방향</span></div><div class="metric"><span class="label">거래량</span><b>대기</b><span class="small">움직임의 힘</span></div></div><div class="small" style="line-height:1.6;margin-top:10px"><b>지표 읽는 법</b><br>• RSI 70 초과: 단기 과열 가능성, 30 미만: 단기 침체 가능성입니다. 매수·매도 신호로 단정하지 않습니다.<br>• 20일선은 단기, 50일선은 중기, 200일선은 장기 흐름을 봅니다.<br>• MACD는 단기·장기 평균의 차이로 추세의 힘을 살핍니다. 히스토그램이 양수면 상승 모멘텀, 음수면 하락 모멘텀 우위입니다.<br>• 거래량이 평소보다 크면 가격 움직임에 참여한 투자자가 많았다는 뜻입니다.</div></div>
+ <div class="panel"><strong>AI에게 자유롭게 질문하기</strong><label>종목</label><input id="askSymbol" placeholder="예: PLTR" autocapitalize="characters"><label>질문</label><textarea id="askText" rows="3" placeholder="최근 급락한 이유와 실적에 미친 영향을 초보자도 이해하게 설명해줘."></textarea><button style="width:100%" onclick="askAboutStock()">질문 복사하기</button><div id="askResult" class="explain" style="margin-top:12px"></div></div>
 </section>
 <section id="portfolio" class="view">
  <div class="section"><h2>포트폴리오 관리</h2><div class="panel">
  <label>티커</label><input id="ticker" placeholder="예: VOO" autocapitalize="characters">
  <div class="formgrid"><div><label>보유 수량</label><input id="shares" type="number" min="0" step="any" placeholder="예: 10"></div><div><label>평균 매입가 (USD)</label><input id="avgPrice" type="number" min="0" step="any" placeholder="예: 500"></div></div>
  <button style="width:100%" onclick="addHolding()">종목 추가</button></div>
- <div class="panel"><div class="row"><strong>내 보유 종목</strong><button class="secondary" onclick="refreshQuotes()">시세 갱신</button></div><div id="holdingList"><div class="empty">등록된 종목이 없습니다.</div></div></div>
+ <div class="panel"><div class="row"><strong>내 보유 종목</strong><button class="secondary" onclick="refreshQuotes()">시세 갱신</button></div><div id="holdingList"><div class="empty">등록된 종목이 없습니다.</div></div><div id="holdingQuotes" style="margin-top:12px"></div></div>
  <div class="panel"><label>투자 가능 현금 (원화)</label><input id="cash" type="number" min="0" step="10000" placeholder="예: 4500000"><button class="secondary" onclick="saveCash()">현금 저장</button></div>
  </div>
 </section>
 <section id="settings" class="view">
- <div class="section"><h2>연결 설정</h2><div class="panel">
- <label>백엔드 API 기본 주소 (HTTPS 권장)</label><input id="apiBase" placeholder="https://your-api.example.com">
- <button style="width:100%" onclick="saveApi()">API 주소 저장 및 테스트</button>
- <div class="small" id="apiStatus">API 주소가 저장되지 않았습니다.</div></div>
- <div class="notice">API 키(Finnhub / OpenAI)는 이 화면이나 앱 코드에 입력하지 마세요. 서버의 환경변수로만 보관해야 합니다. 브라우저에 API 키를 넣으면 다른 사람이 쉽게 가져갈 수 있습니다.</div>
- <div class="section"><h2>데이터 및 주의사항</h2><div class="panel muted">보유 종목, 평균 매입가, 현금은 현재 기기의 브라우저 저장소에 저장됩니다. 브라우저 데이터 삭제 또는 기기 변경 시 사라질 수 있습니다. 이 앱은 증권사 계좌와 연결되어 있지 않으며 주문을 실행하지 않습니다.</div><button class="danger" onclick="resetData()">기기 내 저장 데이터 초기화</button></div>
- <div class="section"><h2>서버 API 규격</h2><pre>GET  /health
-GET  /market/overview
-GET  /quote/{symbol}
-POST /analyze/{symbol}</pre><div class="small">서버가 위 규격으로 응답하도록 배포되어야 실시간 시세와 AI 분석이 작동합니다.</div></div>
+ <div class="section"><h2>무료 운영 설정</h2>
+ <div class="panel"><div class="row"><strong>운영 방식</strong><span class="pill" style="color:var(--green)">월 비용 0원 목표</span></div>
+ <p class="explain">별도 백엔드 서버와 유료 API를 사용하지 않습니다. 시세·차트는 TradingView 공개 위젯, 기술적 지표는 TradingView 차트 도구, AI 분석은 질문 복사 후 ChatGPT에서 수행합니다.</p>
+ <div class="notice">무료 방식의 한계: 거래소별 시세 지연 가능성, 위젯 제공 조건 변경 가능성, 자동 AI 분석 및 앱 내부 실시간 손익 계산 미지원. ChatGPT 사용은 사용 중인 계정의 이용 한도와 기능에 따릅니다.</div></div>
+ <div class="section"><h2>데이터 및 개인정보</h2><div class="panel muted">보유 종목, 평균 매입가, 현금은 현재 기기의 브라우저 저장소에 저장됩니다. 브라우저 데이터 삭제 또는 기기 변경 시 사라질 수 있습니다. 이 앱은 증권사 계좌와 연결되어 있지 않으며 주문을 실행하지 않습니다.</div><button class="danger" onclick="resetData()">기기 내 저장 데이터 초기화</button></div>
+ <div class="section"><h2>무료 사용 안내</h2><div class="panel explain">1. 보유 종목을 등록합니다.<br>2. 자산 또는 등락·차트 탭에서 TradingView 차트를 확인합니다.<br>3. 분석 질문을 복사합니다.<br>4. ChatGPT를 열어 붙여넣고 최신 뉴스와 실적 근거를 요청합니다.<br><br>유료 API 키 입력란이 없으며 자동 과금되는 연결도 없습니다.</div></div>
+ </div>
 </section>
 </main>
 <nav>
  <button class="active" data-view="dashboard" onclick="showView('dashboard')">홈</button>
  <button data-view="market" onclick="showView('market')">시장</button>
  <button data-view="analysis" onclick="showView('analysis')">AI 분석</button>
+ <button data-view="reasons" onclick="showView('reasons')">등락·차트</button>
  <button data-view="portfolio" onclick="showView('portfolio')">자산</button>
  <button data-view="settings" onclick="showView('settings')">설정</button>
 </nav>
 <script>
 const $=id=>document.getElementById(id);
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-let holdings=get('invest_holdings',[]), cash=get('invest_cash',0), apiBase=get('invest_api','').replace(/\/+$/,'');
+let holdings=get('invest_holdings',[]), cash=get('invest_cash',0);
 function won(n){return new Intl.NumberFormat('ko-KR',{style:'currency',currency:'KRW',maximumFractionDigits:0}).format(n)}
 function num(n){return new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(n)}
 function save(){localStorage.setItem('invest_holdings',JSON.stringify(holdings));localStorage.setItem('invest_cash',JSON.stringify(cash))}
-function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));$(v).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v))}
-function render(){
- $('holdingCount').textContent=holdings.length;$('totalCost').textContent=won(holdings.reduce((s,h)=>s+h.shares*h.avgPrice*h.fxAtBuy,0));
- $('totalValue').textContent='시세 미연결';$('totalPnl').textContent='시세 미연결';
- const rows=holdings.map((h,i)=>`<div class="item row"><div><div class="symbol">${esc(h.symbol)}</div><div class="muted">${num(h.shares)}주 · 평균 $${num(h.avgPrice)}</div></div><div class="muted">${h.price?('$'+num(h.price)):'시세 미연결'}</div></div>`).join('')||'<div class="empty">등록된 종목이 없습니다.</div>';
- $('dashHoldings').innerHTML=rows;$('holdingList').innerHTML=holdings.map((h,i)=>`<div class="item"><div class="row"><div><b>${esc(h.symbol)}</b><div class="muted">${num(h.shares)}주 · 평균 매입가 $${num(h.avgPrice)}</div></div><button class="danger" onclick="removeHolding(${i})">삭제</button></div><div class="muted">${h.price?'최근 시세: $'+num(h.price):'최근 시세: 미연결'}</div></div>`).join('')||'<div class="empty">등록된 종목이 없습니다.</div>';
- $('cash').value=cash||''; $('apiBase').value=apiBase;
-}
+function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));$(v).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='market')mountMarket('marketWidgetFull');if(v==='dashboard')mountMarket('marketWidget')}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function addHolding(){let symbol=$('ticker').value.trim().toUpperCase(),shares=Number($('shares').value),avgPrice=Number($('avgPrice').value);if(!/^[A-Z.]{1,10}$/.test(symbol)||shares<=0||avgPrice<=0){alert('티커, 보유 수량, 평균 매입가를 올바르게 입력하세요.');return}if(holdings.some(h=>h.symbol===symbol)){alert('이미 등록된 티커입니다. 기존 종목을 삭제한 뒤 다시 등록하세요.');return}holdings.push({symbol,shares,avgPrice,fxAtBuy:1,price:null});save();$('ticker').value=$('shares').value=$('avgPrice').value='';render()}
+function render(){
+ $('holdingCount').textContent=holdings.length;$('totalCost').textContent=won(holdings.reduce((s,h)=>s+h.shares*h.avgPrice*(h.fxAtBuy||1),0));
+ $('totalValue').textContent='시세 위젯 참조';$('totalPnl').textContent='자동 손익 계산 미지원';
+ const rows=holdings.map(h=>`<div class="item row"><div><div class="symbol">${esc(h.symbol)}</div><div class="muted">${num(h.shares)}주 · 평균 $${num(h.avgPrice)}</div></div><div class="muted">TradingView에서 시세 확인</div></div>`).join('')||'<div class="empty">등록된 종목이 없습니다.</div>';
+ $('dashHoldings').innerHTML=rows;$('holdingList').innerHTML=holdings.map((h,i)=>`<div class="item"><div class="row"><div><b>${esc(h.symbol)}</b><div class="muted">${num(h.shares)}주 · 평균 매입가 $${num(h.avgPrice)}</div></div><button class="danger" onclick="removeHolding(${i})">삭제</button></div></div>`).join('')||'<div class="empty">등록된 종목이 없습니다.</div>';
+ $('cash').value=cash||'';renderReasonHoldings();mountHoldingQuotes();
+}
+function addHolding(){let symbol=$('ticker').value.trim().toUpperCase(),shares=Number($('shares').value),avgPrice=Number($('avgPrice').value);if(!/^[A-Z0-9.^-]{1,15}$/.test(symbol)||shares<=0||avgPrice<=0){alert('티커, 보유 수량, 평균 매입가를 올바르게 입력하세요.');return}if(holdings.some(h=>h.symbol===symbol)){alert('이미 등록된 티커입니다.');return}holdings.push({symbol,shares,avgPrice,fxAtBuy:1});save();$('ticker').value=$('shares').value=$('avgPrice').value='';render()}
 function removeHolding(i){holdings.splice(i,1);save();render()}
-function saveCash(){cash=Math.max(0,Number($('cash').value)||0);save();alert('현금 정보 저장 완료');}
-function saveApi(){apiBase=$('apiBase').value.trim().replace(/\/+$/,'');localStorage.setItem('invest_api',JSON.stringify(apiBase));testApi()}
-async function api(path,opts={}){if(!apiBase)throw Error('설정에서 백엔드 API 주소를 먼저 입력하세요.');let r=await fetch(apiBase+path,{...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})}});if(!r.ok)throw Error('서버 오류: HTTP '+r.status);return r.json()}
-async function testApi(){try{let d=await api('/health');$('apiStatus').textContent='연결 성공: '+JSON.stringify(d);$('connectionBadge').textContent='API 연결됨';$('connectionBadge').style.color='var(--green)'}catch(e){$('apiStatus').textContent='연결 실패: '+e.message;$('connectionBadge').textContent='API 미연결'}}
-async function loadMarket(){try{let d=await api('/market/overview');const m=d.market||d;const sp=m.sp500??m.SPX??'-',na=m.nasdaq??m.NASDAQ??'-',fx=m.usdkrw??m.USD_KRW??'-';['sp500','m-sp500'].forEach(id=>$(id).textContent=typeof sp==='number'?num(sp):sp);['nasdaq','m-nasdaq'].forEach(id=>$(id).textContent=typeof na==='number'?num(na):na);['fx','m-fx'].forEach(id=>$(id).textContent=typeof fx==='number'?num(fx):fx);$('marketUpdated').textContent='마지막 조회: '+new Date().toLocaleString('ko-KR');$('marketStatus').textContent='데이터 수신 완료'}catch(e){$('marketStatus').textContent=e.message;alert(e.message)}}
-async function refreshQuotes(){if(!holdings.length)return;try{for(const h of holdings){let d=await api('/quote/'+encodeURIComponent(h.symbol));h.price=d.price??d.c??d.quote?.price??null}save();render();alert('시세 갱신 완료')}catch(e){alert('시세 갱신 실패: '+e.message)}}
-async function analyzeStock(){let s=$('analysisSymbol').value.trim().toUpperCase();if(!/^[A-Z.]{1,10}$/.test(s)){alert('올바른 티커를 입력하세요.');return} $('analysisResult').innerHTML='<div class="empty">분석 요청 중...</div>';try{let d=await api('/analyze/'+encodeURIComponent(s),{method:'POST',body:JSON.stringify({symbol:s})});let content=d.analysis??d.result??d; $('analysisResult').innerHTML='<b>'+esc(s)+' 분석 결과</b><pre>'+esc(typeof content==='string'?content:JSON.stringify(content,null,2))+'</pre>'}catch(e){$('analysisResult').innerHTML='<div class="notice">분석 실패: '+esc(e.message)+'</div>'}}
-function resetData(){if(confirm('이 기기에 저장된 보유 종목과 현금, API 주소를 모두 삭제할까요?')){['invest_holdings','invest_cash','invest_api'].forEach(k=>localStorage.removeItem(k));holdings=[];cash=0;apiBase='';render();testApi()}}
-render();if(apiBase)testApi();
+function saveCash(){cash=Math.max(0,Number($('cash').value)||0);save();alert('현금 정보 저장 완료')}
+function mountTradingView(containerId,config){const el=$(containerId);if(!el)return;el.innerHTML='';const wrap=document.createElement('div');wrap.className='tradingview-widget-container';const widget=document.createElement('div');widget.className='tradingview-widget-container__widget';wrap.appendChild(widget);const copyright=document.createElement('div');copyright.className='tradingview-widget-copyright';copyright.innerHTML='<a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank"><span class="blue-text">TradingView</span></a><span class="trademark"> 제공</span>';wrap.appendChild(copyright);const script=document.createElement('script');script.src='https://s3.tradingview.com/external-embedding/embed-widget-'+config.type+'.js';script.async=true;script.text=JSON.stringify(config.options);wrap.appendChild(script);el.appendChild(wrap)}
+function marketOptions(){return {type:'market-quotes',options:{width:'100%',height:420, showSymbolLogo:true,colorTheme:'dark',isTransparent:true,locale:'kr',tabs:[{title:'주요 지수',symbols:[{s:'SP:SPX',d:'S&P 500'},{s:'NASDAQ:NDX',d:'NASDAQ 100'},{s:'DJ:DJI',d:'다우존스'}]},{title:'환율',symbols:[{s:'FX_IDC:USDKRW',d:'USD/KRW'}]}]}}}
+function mountMarket(id){if(!$(id)||$(id).dataset.loaded==='1')return;const c=marketOptions();mountTradingView(id,c);$(id).dataset.loaded='1'}
+function mountHoldingQuotes(){const el=$('holdingQuotes');if(!el)return;if(!holdings.length){el.innerHTML='';return}el.innerHTML='<div class="small">보유 종목 시세 위젯</div><div id="holdingTape"></div>';mountTradingView('holdingTape',{type:'single-quote',options:{symbol:holdings[0].symbol, width:'100%',isTransparent:true,colorTheme:'dark',locale:'kr'}});if(holdings.length>1){const syms=holdings.map(h=>({s:h.symbol,d:h.symbol}));$('holdingTape').innerHTML='';mountTradingView('holdingTape',{type:'symbol-overview',options:{symbols:[syms],chartOnly:false,width:'100%',height:300,locale:'kr',colorTheme:'dark',autosize:true,showVolume:false,showMA:false}})}}
+function chatPrompt(symbol,question,period){const h=holdings.find(x=>x.symbol===symbol);return `미국 주식 ${symbol}에 대해 한국어로 분석해 주세요.\n질문: ${question}\n분석 기간: ${period||'최근 기준'}\n${h?`내 보유 정보: ${h.shares}주, 평균 매입가 $${h.avgPrice}. 이 정보는 손익 계산의 참고로만 사용하세요.\n`:''}\n반드시 최신 웹 검색을 수행할 수 있으면 수행하고, 확인한 날짜와 출처 링크를 제시해 주세요. 최신 데이터 확인이 불가능하면 그 사실을 먼저 밝히세요.\n다음 항목을 구분해 설명하세요: 1) 시장·금리·환율 영향 2) 업종 영향 3) 회사 뉴스·실적·공시 4) 일시적 수급인지 펀더멘털 변화인지 5) 긍정·부정 요인 6) 앞으로 확인할 일정과 위험. 사실과 추정을 구분하고 근거 없는 목표주가나 매수·매도 단정은 하지 마세요. 초보 투자자도 이해할 수 있게 설명해 주세요.`}
+async function copyPrompt(textValue,targetId){const target=$(targetId);target.innerHTML='<div class="notice">분석 질문을 준비했습니다. 아래 버튼으로 복사한 뒤 ChatGPT에 붙여넣으세요.</div><textarea rows="8" readonly>'+esc(textValue)+'</textarea><button onclick="copyText(this.previousElementSibling.value)">질문 복사</button> <a href="https://chatgpt.com/" target="_blank" rel="noopener"><button class="secondary">ChatGPT 열기</button></a>'}
+async function copyText(t){try{await navigator.clipboard.writeText(t);alert('질문을 복사했습니다. ChatGPT에 붙여넣으세요.')}catch(e){alert('자동 복사가 제한되었습니다. 표시된 질문을 길게 눌러 복사하세요.')}}
+function analyzeStock(){const s=$('analysisSymbol').value.trim().toUpperCase();if(!/^[A-Z0-9.^-]{1,15}$/.test(s)){alert('올바른 티커를 입력하세요.');return}copyPrompt(chatPrompt(s,'이 기업의 사업 구조, 최근 실적, 성장 동력, 밸류에이션, 주요 위험을 분석해 주세요.'),'analysisResult')}
+function renderReasonHoldings(){const el=$('reasonHoldings');if(!el)return;if(!holdings.length){el.innerHTML='<div class="empty">보유 종목을 등록하면 여기에 표시됩니다.</div>';return}el.innerHTML=holdings.map(h=>`<div class="item row"><div><b>${esc(h.symbol)}</b><div class="muted">${num(h.shares)}주 보유</div></div><button class="secondary" onclick="quickReason('${esc(h.symbol)}')">분석 질문 만들기</button></div>`).join('')}
+function quickReason(s){$('reasonSymbol').value=s;$('chartSymbol').value=s;showView('reasons');explainMove();loadChart()}
+function explainMove(){const s=$('reasonSymbol').value.trim().toUpperCase();if(!s){alert('티커를 입력하세요.');return}const period=$('reasonPeriod').selectedOptions[0].text,question=$('reasonQuestion').value.trim()||'최근 주가 등락의 원인을 분석해 주세요.';copyPrompt(chatPrompt(s,question,period),'reasonResult')}
+function askAboutStock(){const s=$('askSymbol').value.trim().toUpperCase(),q=$('askText').value.trim();if(!s||!q){alert('종목과 질문을 입력하세요.');return}copyPrompt(chatPrompt(s,q,'질문에 적합한 기간'),'askResult')}
+function loadChart(){const s=$('chartSymbol').value.trim().toUpperCase();if(!/^[A-Z0-9.^-]{1,15}$/.test(s)){alert('올바른 티커를 입력하세요.');return}const range=$('chartRange').value;const interval=range==='1mo'?'D':range==='3mo'?'D':range==='6mo'?'D':'W';$('chartSummary').textContent=s+' · TradingView 차트 · 기간 '+range+' · 지표는 차트의 Indicators 메뉴에서 추가할 수 있습니다.';mountTradingView('priceChart',{type:'advanced-chart',options:{width:'100%',height:440,symbol:s,interval,timezone:'Asia/Seoul',theme:'dark',style:'1',locale:'kr',allow_symbol_change:true,calendar:false,hide_top_toolbar:false,hide_legend:false,save_image:false,withdateranges:true,details:true,hotlist:false,show_popup_button:true,studies:['MASimple@tv-basicstudies','RSI@tv-basicstudies','MACD@tv-basicstudies','Volume@tv-basicstudies'],support_host:'https://www.tradingview.com'}})}
+function loadHoldingReasons(){renderReasonHoldings();if(holdings.length){$('reasonSymbol').value=holdings[0].symbol;explainMove()}}
+function resetData(){if(confirm('이 기기에 저장된 보유 종목과 현금을 모두 삭제할까요?')){['invest_holdings','invest_cash','invest_api'].forEach(k=>localStorage.removeItem(k));holdings=[];cash=0;render()}}
+render();mountMarket('marketWidget');
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body></html>
